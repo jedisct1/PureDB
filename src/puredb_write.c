@@ -301,9 +301,13 @@ static int freestructs(PureDBW * const dbw)
 
 static int mergefiles(PureDBW * const dbw)
 {
+    FILE *fp;
     size_t readnb;
     char buf[4096];
 
+    if (fflush(dbw->fpdata) != 0) {
+        return -1;
+    }
     rewind(dbw->fpdata);
     while ((readnb = fread(buf, (size_t) 1U, sizeof buf, dbw->fpdata)) >
            (size_t) 0U) {
@@ -311,21 +315,28 @@ static int mergefiles(PureDBW * const dbw)
             return -1;
         }
     }
-    if (fclose(dbw->fpdata) != 0) {
+    if (ferror(dbw->fpdata)) {
         return -1;
     }
+    fp = dbw->fpdata;
     dbw->fpdata = NULL;
-    fflush(dbw->fpindex);
+    if (fclose(fp) != 0) {
+        return -1;
+    }
+    if (fflush(dbw->fpindex) != 0) {
+        return -1;
+    }
 #ifdef HAVE_FILENO
     fsync(fileno(dbw->fpindex));
 # ifdef F_FULLFSYNC
     ioctl(fileno(dbw->fpindex), F_FULLFSYNC, 0);
 # endif
 #endif
-    if (fclose(dbw->fpindex) != 0) {
+    fp = dbw->fpindex;
+    dbw->fpindex = NULL;
+    if (fclose(fp) != 0) {
         return -1;
     }
-    dbw->fpindex = NULL;
     (void) unlink(dbw->file_data);
     if (rename(dbw->file_index, dbw->file_final) < 0)
     {

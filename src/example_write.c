@@ -1,9 +1,9 @@
 
 /* (C)opyleft 2001-2026 Frank DENIS <j at pureftpd dot org> */
 
-#include <stdio.h>
-#include <stdlib.h>
-#include <puredb_write.h>
+#include <config.h>
+#include "puredb_p.h"
+#include "puredb_write.h"
 
 int main(void)
 {
